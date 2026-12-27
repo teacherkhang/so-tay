@@ -1,0 +1,25 @@
+name: web
+on:
+  push: { branches: [main] }
+  schedule: [{ cron: '17 23 * * *' }]  # 6:17 sáng giờ Việt Nam
+  workflow_dispatch:
+permissions: { contents: write, pages: write, id-token: write }
+concurrency: { group: web }
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.p.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -I bao.py web
+        continue-on-error: true  # báo lỗi thì vẫn đăng trang với tin cũ
+      - run: |
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add tin.json
+          git diff --cached --quiet || { git commit -m "Tin mới"; git push; }
+      - run: mkdir _web && cp *.html *.js tin.json _web/
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: _web }
+      - id: p
+        uses: actions/deploy-pages@v4
